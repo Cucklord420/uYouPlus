@@ -223,13 +223,23 @@ mod tests {
     fn original_python_reports_equivalent_acceptance_on_synthetic_ipa() {
         let python = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../scripts/build_checks.py");
-        for extras in [
+        let cases = vec![
             Vec::<(&str, &[u8])>::new(),
             vec![("../escape", b"x".as_slice())],
             vec![("Payload/../escape", b"x".as_slice())],
-            vec![("Payload\\escape", b"x".as_slice())],
             vec![("Payload/YouTube.app/Info.plist", b"x".as_slice())],
-        ] {
+        ];
+        // Python's zipfile normalizes raw backslashes to slashes when reading
+        // ZIP names on Windows. Rust intentionally rejects the ambiguous name;
+        // `rejects_unsafe_paths_and_duplicates` covers that stricter behavior.
+        #[cfg(not(windows))]
+        let cases = {
+            let mut cases = cases;
+            cases.push(vec![("Payload\\escape", b"x".as_slice())]);
+            cases
+        };
+
+        for extras in cases {
             let (temp, sha) = fixture(&extras);
             let path = temp.path().join("fixture.ipa");
             let rust = verify(&path, &sha).is_ok();
@@ -260,3 +270,4 @@ mod tests {
         assert_eq!(std::fs::read(file).unwrap(), b"not a zip");
     }
 }
+
