@@ -14,14 +14,7 @@ const SYNTHETIC_AR: &[u8] = b"!<arch>\nfictional uYou package bytes";
 const MAX_PACKAGE_BYTES: u64 = 512 * 1024 * 1024;
 
 fn tool_path() -> PathBuf {
-    let mut path = env::current_exe().expect("integration test executable path");
-    path.pop(); // deps
-    path.pop(); // debug or release
-    path.push(if cfg!(windows) {
-        "uyou-deb.exe"
-    } else {
-        "uyou-deb"
-    });
+    let path = PathBuf::from(env!("CARGO_BIN_EXE_uyou-deb"));
     assert!(
         path.is_file(),
         "uYou Debian Rust executable was built at {}",
@@ -1033,3 +1026,4 @@ fn rust_build_commands_use_the_committed_cargo_lockfile() {
         }
     }
 }
+
