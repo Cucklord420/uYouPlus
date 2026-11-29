@@ -67,6 +67,7 @@ fn checkout_fixture() -> (TempDir, PathBuf, PathBuf, PathBuf) {
 }
 
 #[test]
+#[cfg(unix)]
 fn stages_and_promotes_only_the_validated_app_bundle() {
     let (temp, checkout, staging, payload) = checkout_fixture();
     let ipa = temp.path().join("valid.ipa");
@@ -109,6 +110,36 @@ fn stages_and_promotes_only_the_validated_app_bundle() {
             .mode();
         assert_eq!(mode & 0o111, 0o111, "app executable mode was lost");
     }
+}
+
+#[test]
+#[cfg(not(unix))]
+fn unsupported_platform_fails_closed_before_creating_outputs() {
+    let (temp, checkout, staging, payload) = checkout_fixture();
+    let ipa = temp.path().join("valid.ipa");
+    let digest = make_ipa(&ipa, &valid_entries());
+
+    let output = run_prepare(&ipa, &digest, &staging, &payload);
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("Disk-space preflight is supported only on macOS and Linux"),
+        "unexpected rejection: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        !staging.exists(),
+        "unsupported platforms must fail before creating staging output"
+    );
+    assert!(
+        !payload.exists(),
+        "unsupported platforms must fail before creating promoted output"
+    );
+    assert_eq!(
+        fs::read(checkout.join("main/Makefile")).unwrap(),
+        b"trusted build source",
+        "unsupported platforms must leave trusted checkout files unchanged"
+    );
 }
 
 #[test]
