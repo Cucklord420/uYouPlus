@@ -278,6 +278,7 @@ struct SpacePool {
 }
 
 impl SpacePool {
+    #[cfg(any(unix, test))]
     fn independent() -> Self {
         Self {
             may_be_shared: false,
