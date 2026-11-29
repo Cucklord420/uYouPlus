@@ -1,6 +1,8 @@
 use regex::Regex;
+use std::sync::LazyLock;
 
-const BUILD_WORKFLOW: &str = include_str!("../../../.github/workflows/buildapp.yml");
+static BUILD_WORKFLOW: LazyLock<String> =
+    LazyLock::new(|| include_str!("../../../.github/workflows/buildapp.yml").replace("\r\n", "\n"));
 const VALIDATION_WORKFLOW: &str = include_str!("../../../.github/workflows/validate.yml");
 const IPA_SOURCE: &str = include_str!("../src/bin/ipa.rs");
 const BUILD_SH: &str = include_str!("../../../build.sh");
@@ -46,7 +48,7 @@ fn ipa_is_validated_and_prepared_by_rust_in_runner_temp() {
 
     assert!(prepare.contains("mktemp -d \"${RUNNER_TEMP}/youtube-ipa-XXXXXXXX\""));
     assert!(prepare.contains("trap 'rm -rf -- \"$staging\"' EXIT"));
-    assert!(prepare.contains("--bin ipa -- download --url-env YOUTUBE_URL"));
+    assert!(prepare.contains("--bin ipa --locked -- download --url-env YOUTUBE_URL"));
     assert!(prepare.contains("--output \"$staging/YouTube.ipa\""));
     assert!(prepare
         .contains("cargo run --quiet --manifest-path main/rust/build-inputs/Cargo.toml --bin ipa"));
@@ -91,7 +93,7 @@ fn rust_downloader_retains_the_approved_limits_and_retries() {
 
 #[test]
 fn validation_workflows_do_not_run_python() {
-    for workflow in [BUILD_WORKFLOW, VALIDATION_WORKFLOW] {
+    for workflow in [BUILD_WORKFLOW.as_str(), VALIDATION_WORKFLOW] {
         assert!(!workflow.contains("python3"));
         assert!(!workflow.contains("unittest"));
         assert!(workflow.contains("cargo test --manifest-path rust/build-inputs/Cargo.toml"));
@@ -103,7 +105,7 @@ fn validation_workflows_do_not_run_python() {
 fn cargo_entry_points_require_locked_dependency_resolution() {
     let cargo_execution = Regex::new(r"\bcargo\s+(?:test|run|clippy)\b").unwrap();
     for (name, source) in [
-        ("manual build workflow", BUILD_WORKFLOW),
+        ("manual build workflow", BUILD_WORKFLOW.as_str()),
         ("source validation workflow", VALIDATION_WORKFLOW),
         ("manual build launcher", BUILD_SH),
     ] {
@@ -149,9 +151,9 @@ fn action_references_are_pinned_to_commits() {
 fn third_party_tool_sources_are_pinned_to_commits() {
     let source = Regex::new(r"repository: ([\w-]+/[\w-]+)\n\s+ref: [0-9a-f]{40}").unwrap();
     for (repository, workflow) in [
-        ("theos/theos", BUILD_WORKFLOW),
-        ("qnblackcat/theos-jailed", BUILD_WORKFLOW),
-        ("theos/sdks", BUILD_WORKFLOW),
+        ("theos/theos", BUILD_WORKFLOW.as_str()),
+        ("qnblackcat/theos-jailed", BUILD_WORKFLOW.as_str()),
+        ("theos/sdks", BUILD_WORKFLOW.as_str()),
     ] {
         assert!(
             source.captures_iter(workflow).any(|captures| captures
