@@ -30,6 +30,18 @@ const RELEASE_BASE: &str = "https://repo.miro92.com/debs/com.miro.uyou_";
 const PACKAGE_SUFFIX: &str = "_iphoneos-arm.deb";
 static UNIQUE_ID: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(feature = "test-curl")]
+fn curl_command() -> Command {
+    let executable = env::var_os("UYOU_TEST_CURL")
+        .expect("test-curl requires UYOU_TEST_CURL to name a synthetic executable");
+    Command::new(executable)
+}
+
+#[cfg(not(feature = "test-curl"))]
+fn curl_command() -> Command {
+    Command::new("curl")
+}
+
 type Result<T> = std::result::Result<T, String>;
 
 fn validate_digest(value: &str) -> Result<()> {
@@ -268,7 +280,7 @@ fn parse_curl_version(output: &[u8]) -> Result<(u64, u64, u64)> {
 }
 
 fn check_curl_version() -> Result<()> {
-    let output = Command::new("curl")
+    let output = curl_command()
         .args(["--disable", "--version"])
         .output()
         .map_err(|error| format!("cannot inspect curl version: {error}"))?;
@@ -290,7 +302,7 @@ impl CurlDownloader {
         url: &str,
         destination: &mut File,
     ) -> std::result::Result<(), CurlAttemptFailure> {
-        let mut command = Command::new("curl");
+        let mut command = curl_command();
         command
             .args([
                 // Keep user curlrc settings from overriding these transport limits.

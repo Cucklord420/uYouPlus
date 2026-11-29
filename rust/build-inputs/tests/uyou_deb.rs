@@ -4,6 +4,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+#[cfg(not(feature = "test-curl"))]
+compile_error!(
+    "run this integration suite with --features test-curl to prevent real network access"
+);
+
 const VALID_VERSION: &str = "3.0.3";
 const SYNTHETIC_AR: &[u8] = b"!<arch>\nfictional uYou package bytes";
 const MAX_PACKAGE_BYTES: u64 = 512 * 1024 * 1024;
@@ -113,14 +118,6 @@ fn compile_fake_curl(directory: &Path) -> PathBuf {
         String::from_utf8_lossy(&output.stderr)
     );
     executable
-}
-
-fn path_with(directory: &Path) -> std::ffi::OsString {
-    let mut paths = vec![directory.to_path_buf()];
-    if let Some(existing) = env::var_os("PATH") {
-        paths.extend(env::split_paths(&existing));
-    }
-    env::join_paths(paths).expect("valid PATH")
 }
 
 fn make_executable() -> Option<&'static str> {
@@ -335,7 +332,7 @@ fn ensure_disables_curl_config_and_downloads_only_verified_bytes() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
 
     let output = tool()
         .args(["ensure", "--build-dir"])
@@ -346,7 +343,7 @@ fn ensure_disables_curl_config_and_downloads_only_verified_bytes() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .output()
         .expect("run uyou-deb ensure");
@@ -377,7 +374,7 @@ fn ensure_retries_partial_download_without_appending_its_bytes() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let attempts = directory.path().join("curl-attempts");
 
     let output = tool()
@@ -389,7 +386,7 @@ fn ensure_retries_partial_download_without_appending_its_bytes() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CURL_PARTIAL_RETRY", "1")
         .env("SYNTHETIC_CURL_ATTEMPT_MARKER", &attempts)
@@ -414,7 +411,7 @@ fn ensure_honors_retry_after_before_retrying() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let attempts = directory.path().join("curl-attempts");
     let retry_marker = directory.path().join("retry-after-started-at");
 
@@ -427,7 +424,7 @@ fn ensure_honors_retry_after_before_retrying() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CURL_RETRY_AFTER", "2")
         .env("SYNTHETIC_CURL_ATTEMPT_MARKER", &attempts)
@@ -453,7 +450,7 @@ fn ensure_honors_http_date_retry_after_before_retrying() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let attempts = directory.path().join("curl-attempts");
     let retry_marker = directory.path().join("http-date-retry-start");
     let header =
@@ -469,7 +466,7 @@ fn ensure_honors_http_date_retry_after_before_retrying() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CURL_RETRY_AFTER", &header)
         .env("SYNTHETIC_CURL_ATTEMPT_MARKER", &attempts)
@@ -500,7 +497,7 @@ fn ensure_falls_back_for_missing_or_malformed_retry_after() {
         let source = directory.path().join("fictional-source.deb");
         fs::write(&source, SYNTHETIC_AR).unwrap();
         let fake_bin = directory.path().join("fake-bin");
-        compile_fake_curl(&fake_bin);
+        let fake_curl = compile_fake_curl(&fake_bin);
         let attempts = directory.path().join("curl-attempts");
         let retry_marker = directory.path().join("fallback-retry-start");
 
@@ -513,7 +510,7 @@ fn ensure_falls_back_for_missing_or_malformed_retry_after() {
                 "--sha256",
                 &digest(SYNTHETIC_AR),
             ])
-            .env("PATH", path_with(&fake_bin))
+            .env("UYOU_TEST_CURL", &fake_curl)
             .env("SYNTHETIC_DEB", &source)
             .env("SYNTHETIC_CURL_RETRY_AFTER", header)
             .env("SYNTHETIC_CURL_ATTEMPT_MARKER", &attempts)
@@ -544,7 +541,7 @@ fn ensure_rejects_curl_older_than_header_capture_before_downloading() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let attempts = directory.path().join("curl-attempts");
 
     let output = tool()
@@ -556,7 +553,7 @@ fn ensure_rejects_curl_older_than_header_capture_before_downloading() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CURL_VERSION", "7.83.1")
         .env("SYNTHETIC_CURL_FAILURE", "1")
@@ -592,14 +589,14 @@ fn ensure_rejects_a_download_with_the_wrong_digest_and_leaves_no_file() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let wrong_digest = digest(b"different fictional package bytes");
 
     let output = tool()
         .args(["ensure", "--build-dir"])
         .arg(directory.path())
         .args(["--version", VALID_VERSION, "--sha256", &wrong_digest])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .output()
         .expect("run uyou-deb ensure");
@@ -633,14 +630,14 @@ fn downloaded_synthetic_package_is_verified_promoted_and_extracted() {
     let build_dir = directory.path().join("Tweaks/uYou");
     fs::create_dir_all(&build_dir).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let sha = digest(&fs::read(&archive).unwrap());
 
     let ensure = tool()
         .args(["ensure", "--build-dir"])
         .arg(&build_dir)
         .args(["--version", VALID_VERSION, "--sha256", &sha])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &archive)
         .output()
         .expect("run uyou-deb ensure");
@@ -674,7 +671,7 @@ fn ensure_failed_download_never_publishes_partial_bytes() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let attempts = directory.path().join("curl-attempts");
 
     let output = tool()
@@ -686,7 +683,7 @@ fn ensure_failed_download_never_publishes_partial_bytes() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CURL_FAILURE", "1")
         .env("SYNTHETIC_CURL_ATTEMPT_MARKER", &attempts)
@@ -715,7 +712,7 @@ fn ensure_does_not_clobber_a_competing_cache_entry() {
     let competing = directory.path().join("competing.deb");
     fs::write(&competing, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
 
     let output = tool()
         .args(["ensure", "--build-dir"])
@@ -726,7 +723,7 @@ fn ensure_does_not_clobber_a_competing_cache_entry() {
             "--sha256",
             &digest(SYNTHETIC_AR),
         ])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CACHE_SOURCE", &competing)
         .env(
@@ -753,7 +750,7 @@ fn ensure_rejects_an_invalid_version_without_creating_a_package_path() {
     let source = directory.path().join("fictional-source.deb");
     fs::write(&source, SYNTHETIC_AR).unwrap();
     let fake_bin = directory.path().join("fake-bin");
-    compile_fake_curl(&fake_bin);
+    let fake_curl = compile_fake_curl(&fake_bin);
     let downloader_marker = directory.path().join("curl-was-invoked");
     let expression = "$(shell touch marker)";
 
@@ -761,7 +758,7 @@ fn ensure_rejects_an_invalid_version_without_creating_a_package_path() {
         .args(["ensure", "--build-dir"])
         .arg(directory.path())
         .args(["--version", expression, "--sha256", &"a".repeat(64)])
-        .env("PATH", path_with(&fake_bin))
+        .env("UYOU_TEST_CURL", &fake_curl)
         .env("SYNTHETIC_DEB", &source)
         .env("SYNTHETIC_CURL_MARKER", &downloader_marker)
         .output()
