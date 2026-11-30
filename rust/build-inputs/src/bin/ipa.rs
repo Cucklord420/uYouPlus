@@ -270,4 +270,3 @@ mod tests {
         assert_eq!(std::fs::read(file).unwrap(), b"not a zip");
     }
 }
-

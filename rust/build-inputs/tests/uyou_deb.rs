@@ -1026,4 +1026,3 @@ fn rust_build_commands_use_the_committed_cargo_lockfile() {
         }
     }
 }
-
