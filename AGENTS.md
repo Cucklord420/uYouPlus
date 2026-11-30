@@ -1,3 +1,5 @@
+**OWNER SECURITY-FIRST DIRECTIVE (10-30-2026): SECURITY IS PRIORITY #1.** For every task, repository, agent, PR, CI workflow, and release, security takes precedence over features, speed, performance, cost, convenience, Rust migration, and backlog closure. Triage vulnerabilities, exposed secrets, privacy/access risks, supply-chain threats, CI/release integrity, and recovery hazards first. Never bypass security checks, required reviews, least privilege, privacy boundaries, or safe rollback to finish other work. Block unsafe merges, publication, deployments, and false security-issue closures. Preserve stricter local rules; this policy does not authorize destructive operations or public disclosure of private findings.
+
 # Repository agent instructions
 
 ## Canonical guidebook (active policy)
@@ -9,3 +11,14 @@ All **new executable code and tests must be Rust** (including automation and val
 ## Local constraints
 
 Preserve upstream uYouPlus contributors' licenses, notices, and inherited iOS build logic. Do not add downloaded proprietary IPA/payloads or assume an iOS device/build runner is available. Validate any Rust input/URL port against the existing build-script behavior; do not remove the original build path without verified parity.
+
+
+## Explicit owner-directed additions — all repositories (11-24-2026)
+
+When the owner explicitly directs an addition to a repository or project, execute the requested change rather than stopping at a plan, issue, or draft. For clearly requested, sanitized, non-executable documentation and instruction additions, the owner's instruction authorizes a direct update to an unprotected canonical default branch where actual permissions and repository rules permit it; no repeated approval is needed. This extends the earlier Tech-only documentation exception to every owned repository. Preserve all existing content and use a fresh expected-head, non-force fast-forward update, inspect concurrent work and verify the exact saved content. For protected branches, executable changes, or required checks/reviews, use the applicable review workflow and report any genuine blocker. Never bypass protections, validation, security, privacy, licensing, or authorization, and never infer permission for deployment, publication, purchases, destructive operations or unrelated changes.
+
+## Mandatory final FMEA — all tasks (11-24-2026)
+
+For EVERY task, subtask, project, repository, workflow, automation, decision, recommendation, change and deliverable, perform a proportionate Failure Mode and Effects Analysis (FMEA). Identify material failure modes, causes, effects, severity, occurrence/likelihood, detectability, existing controls, mitigation, verification evidence, rollback where applicable, residual risk and unresolved blockers. Prioritize severe consequences regardless of aggregate score; use qualitative or justified numeric ratings and mark unknowns rather than inventing evidence. Assess risks before consequential actions, reassess changed evidence, implement and verify authorized mitigations, and stop unsafe actions while continuing independent safe work.
+
+At the very end of every delivered result include a **Final FMEA** section, concise for simple tasks and a structured risk register for complex or high-risk work. Preserve existing safety, privacy, review, source, test and notification requirements. If a run's existing contract requires silence, conduct the final FMEA internally and notify only when the existing material-risk or coverage criteria are met. Do not confuse analysis with verification or claim unverified completion.
