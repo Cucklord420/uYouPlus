@@ -965,7 +965,10 @@ fn jailbroken_make_path_needs_no_debian_digest_or_preflight_marker() {
         .current_dir(directory.path())
         .env("THEOS", &theos)
         .env("THEOS_MAKE_PATH", theos.join("makefiles"))
-        .env("THEOS_STAGING_DIR", &staging)
+        .env(
+            "THEOS_STAGING_DIR",
+            staging.to_string_lossy().replace('\\', "/"),
+        )
         .env_remove("UYOU_DEB_SHA256")
         .env_remove("UYOU_DEB_INPUTS_VALIDATED")
         .output()
