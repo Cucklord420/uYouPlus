@@ -3,6 +3,7 @@
 The build embeds code from the third-party `com.miro.uyou_<version>_iphoneos-arm.deb` archive. A valid HTTPS URL or versioned filename **does not authenticate its bytes**. The SHA-256 input for the decrypted YouTube IPA is unrelated to this dependency.
 
 Before a non-jailbroken build, independently obtain and review the SHA-256 of the exact uYou Debian archive. Use a trustworthy release record or trusted, independently verified artifact. **Do not derive the approved digest from the same untrusted download during the build.** Do not invent a digest.
+- The Debian package limit is 256 MiB. Rust rejects larger cached packages before hashing and caps actual streamed download bytes; Content-Length is not the enforcement mechanism. This threshold has not been checked against an independently authenticated vendor package, so compatibility above 256 MiB remains unverified.
 
 - GitHub Actions requires the separate `uyou_deb_sha256` input and validates it with the Rust `uyou-deb` command before invoking Make.
 - Local builds use `UYOU_DEB_SHA256` and the `UYOU_VERSION` variable. The preflight validates both before the Makefile can expand the version. For the default local version, run:

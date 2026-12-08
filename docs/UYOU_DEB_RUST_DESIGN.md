@@ -1,12 +1,12 @@
 # Rust port: uYou Debian authentication and extraction
 
-**Status:** The user approved the Rust port direction on 2026-10-25. The implementation is in PR #16; code-head CI passed at `bc2b60ee0f73b8d6492e7d0f63ccfdc7c1d7137a`.
+**Status:** The user approved the Rust port direction on 10-25-2026. PR #16 implements the Debian authentication and extraction path in Rust. The latest exact-head local tests and lint receipt is in the PR description. GitHub Actions remain disabled; keep the PR Draft and open pending independent digest provenance, redistribution-rights evidence, independent review, and macOS/Theos compatibility validation.
 
 **Scope:** Cucklord420/uYouPlus PR #16, branch `fix/debian-ar-extraction-on-pr13-20261022`. The design was reviewed on branch head `7309e3f878be7119ee48aae87147bb115ee86f1e`; implementation and regressions are on the same branch.
 
 ## Problem and policy
 
-PR #16 addresses a real supply-chain and archive-format gap: a versioned HTTPS URL does not authenticate the downloaded Debian package, and a Debian `.deb` is an outer `ar` archive rather than a TAR file. The current PR adds Python validators, an extraction script, and Python tests. The repository's current `AGENTS.md` and Toe-Tickling Guidebook v1.2.4 require new executable code and tests to be Rust.
+PR #16 addresses a real supply-chain and archive-format gap: a versioned HTTPS URL does not authenticate the downloaded Debian package, and a Debian `.deb` is an outer `ar` archive rather than a TAR file. The initial draft added Python validators, extraction logic, and Python tests. After the approved Rust migration, PR #16 implements the new Debian verification, download, extraction logic, and related regressions in Rust. Existing Python tests remain for inherited behavior outside the Debian flow; this PR does not claim their retirement. The current `AGENTS.md` and Toe-Tickling Guidebook v1.2.7, read from Toe-Tickling main at commit 35ccba1f9b51d34b60a8dc1f3044723374b853da, require newly authored executable code and tests to be Rust.
 
 The port must preserve the fail-closed digest gate, bounded download, correct Debian extraction, staged payload validation, replacement rollback, and PR #15's transferred safeguards. It must not invent or supply a vendor digest.
 
@@ -36,7 +36,7 @@ The default matches the current Makefile; a custom `UYOU_VERSION` remains the sa
 
 The guard and digest validation apply only when `JAILBROKEN` is not `1`. The existing jailbroken path does not fetch or extract a uYou Debian package and must keep working without a Debian digest or validation marker; `JAILBROKEN=1 ./build.sh` remains available without preflight. Preserve its existing localization packaging behavior.
 
-Update `docs/UYOU_PACKAGE_INTEGRITY.md` to document the Rust entry points, the local version default and shared-environment invocation, while retaining the independent-digest warning. Existing Python tests for the pre-existing IPA-input behavior remain in place; the new Python uYou scripts and three uYou-specific Python test modules will be removed only after their behavior is covered by Rust tests.
+Update `docs/UYOU_PACKAGE_INTEGRITY.md` to document the Rust entry points, the local version default and shared-environment invocation, while retaining the independent-digest warning. The new uYou Debian validation and regression coverage are Rust. Existing Python tests for the separate pre-existing IPA-input path remain as compatibility coverage; this PR does not retire that behavior.
 
 The existing crate uses edition 2021 and has no `rust-toolchain.toml`. At the time of this design, the reviewed branch had no `Cargo.lock`; the current PR follow-up adds `rust/build-inputs/Cargo.lock` and requires `--locked` for dependency-resolving build, test, and lint commands. The retry correction below adds the small Rust `httpdate` dependency to parse the standard HTTP date forms; the dependency is now recorded in that lockfile.
 
