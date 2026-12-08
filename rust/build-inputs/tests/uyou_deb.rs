@@ -11,7 +11,7 @@ compile_error!(
 
 const VALID_VERSION: &str = "3.0.3";
 const SYNTHETIC_AR: &[u8] = b"!<arch>\nfictional uYou package bytes";
-const MAX_PACKAGE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_PACKAGE_BYTES: u64 = 256 * 1024 * 1024;
 
 fn tool_path() -> PathBuf {
     let path = PathBuf::from(env!("CARGO_BIN_EXE_uyou-deb"));
@@ -277,8 +277,8 @@ fn ensure_rejects_oversized_cached_package_before_hashing_it() {
 
     let output = run_ensure(directory.path(), VALID_VERSION, &"a".repeat(64));
 
-    assert!(!output.status.success(), "accepted a package over 512 MiB");
-    assert!(String::from_utf8_lossy(&output.stderr).contains("512 MiB"));
+    assert!(!output.status.success(), "accepted a package over 256 MiB");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("256 MiB"));
 }
 
 #[cfg(unix)]

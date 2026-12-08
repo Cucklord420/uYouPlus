@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-const MAX_PACKAGE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_PACKAGE_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_CURL_ERROR_PREFIX_BYTES: usize = 64 * 1024;
 const MAX_CURL_ERROR_TAIL_BYTES: usize = 128 * 1024;
 const MAX_DOWNLOAD_ATTEMPTS: usize = 3;
@@ -100,7 +100,7 @@ fn verify_package(expected_sha256: &str, path: &Path) -> Result<()> {
         return Err("uYou package must be a nonempty Debian ar archive".into());
     }
     if before_open.len() > MAX_PACKAGE_BYTES {
-        return Err("uYou package exceeds the 512 MiB size limit".into());
+        return Err("uYou package exceeds the 256 MiB size limit".into());
     }
 
     let mut file =
@@ -134,9 +134,9 @@ fn verify_package(expected_sha256: &str, path: &Path) -> Result<()> {
         }
         size = size
             .checked_add(count as u64)
-            .ok_or_else(|| "uYou package exceeds the 512 MiB size limit".to_string())?;
+            .ok_or_else(|| "uYou package exceeds the 256 MiB size limit".to_string())?;
         if size > MAX_PACKAGE_BYTES {
-            return Err("uYou package exceeds the 512 MiB size limit".into());
+            return Err("uYou package exceeds the 256 MiB size limit".into());
         }
         hasher.update(&buffer[..count]);
     }
@@ -370,7 +370,7 @@ impl CurlDownloader {
             .unwrap_or_default();
         if copied > MAX_PACKAGE_BYTES {
             return Err(CurlAttemptFailure::Fatal(
-                "uYou package exceeds the 512 MiB size limit".into(),
+                "uYou package exceeds the 256 MiB size limit".into(),
             ));
         }
         if !status.success() {
