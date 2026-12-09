@@ -337,6 +337,35 @@ pub fn validate_local_ipa(path: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    fn assert_path_collision(
+        first: &str,
+        first_is_directory: bool,
+        second: &str,
+        second_is_directory: bool,
+    ) {
+        let mut root = ArchivePathNode::root();
+        let mut indexed_components = 0;
+        register_archive_path(
+            &mut root,
+            first,
+            first_is_directory,
+            &mut indexed_components,
+        )
+        .unwrap();
+
+        let error = register_archive_path(
+            &mut root,
+            second,
+            second_is_directory,
+            &mut indexed_components,
+        )
+        .unwrap_err();
+        assert!(
+            error.contains("collision"),
+            "expected an archive path collision, got: {error}"
+        );
+    }
+
     #[test]
     fn bounds_archive_path_index_depth_and_size() {
         let mut root = ArchivePathNode::root();
@@ -351,5 +380,57 @@ mod tests {
         let error =
             register_archive_path(&mut root, "Payload", true, &mut indexed_components).unwrap_err();
         assert!(error.contains("too many path components"), "{error}");
+    }
+
+    #[test]
+    fn rejects_canonical_unicode_normalization_aliases() {
+        assert_path_collision(
+            "Payload/YouTube.app/caf\u{00e9}.bin",
+            false,
+            "Payload/YouTube.app/cafe\u{0301}.bin",
+            false,
+        );
+    }
+
+    #[test]
+    fn rejects_full_default_case_fold_aliases() {
+        assert_path_collision(
+            "Payload/YouTube.app/Stra\u{00df}e.bin",
+            false,
+            "Payload/YouTube.app/STRASSE.bin",
+            false,
+        );
+    }
+
+    #[test]
+    fn rejects_explicit_and_implicit_directory_aliases() {
+        assert_path_collision(
+            "Payload/YouTube.app/Cache/",
+            true,
+            "Payload/YouTube.app/cache/",
+            true,
+        );
+        assert_path_collision(
+            "Payload/YouTube.app/Cache/first.bin",
+            false,
+            "Payload/YouTube.app/cache/second.bin",
+            false,
+        );
+    }
+
+    #[test]
+    fn rejects_file_directory_conflicts_in_both_orders() {
+        assert_path_collision(
+            "Payload/YouTube.app/Shared",
+            false,
+            "Payload/YouTube.app/Shared/Info.plist",
+            false,
+        );
+        assert_path_collision(
+            "Payload/YouTube.app/Shared/",
+            true,
+            "Payload/YouTube.app/Shared",
+            false,
+        );
     }
 }
