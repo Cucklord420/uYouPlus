@@ -1010,12 +1010,13 @@ fn rust_build_commands_use_the_committed_cargo_lockfile() {
     ));
 
     for path in [
+        "build.sh",
         ".github/workflows/buildapp.yml",
         ".github/workflows/validate.yml",
         ".github/workflows/verify-debian-ar.yml",
     ] {
-        let workflow = fs::read_to_string(repo_root().join(path)).unwrap();
-        for line in workflow
+        let source = fs::read_to_string(repo_root().join(path)).unwrap();
+        for line in source
             .lines()
             .filter(|line| line.contains("cargo ") && line.contains("rust/build-inputs/Cargo.toml"))
             .filter(|line| !line.contains("cargo fmt"))

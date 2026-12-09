@@ -7,7 +7,7 @@ discover_root_input() {
     if [ -n "${UYOUPLUS_INPUTS_BIN:-}" ]; then
         "$UYOUPLUS_INPUTS_BIN" discover-root-input
     else
-        cargo run --quiet --manifest-path rust/build-inputs/Cargo.toml --bin uyouplus-inputs -- discover-root-input
+        cargo run --locked --quiet --manifest-path rust/build-inputs/Cargo.toml --bin uyouplus-inputs -- discover-root-input
     fi
 }
 
