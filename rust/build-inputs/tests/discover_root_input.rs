@@ -24,7 +24,7 @@ fn build_script_delegates_discovery_to_rust() {
         "UYOUPLUS_INPUTS_BIN",
         "discover-root-input",
         "read -r -d '' PATHTOYT",
-        "cargo run --quiet",
+        "cargo run --locked --quiet",
         "--manifest-path rust/build-inputs/Cargo.toml",
         "--bin uyouplus-inputs",
     ] {

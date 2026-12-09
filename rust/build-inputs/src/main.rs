@@ -110,9 +110,12 @@ fn main() {
         }
 
         #[cfg(unix)]
-        if let Err(error) = discovery::write_root_input() {
-            eprintln!("Root input discovery failed: {error}");
-            std::process::exit(1);
+        {
+            if let Err(error) = discovery::write_root_input() {
+                eprintln!("Root input discovery failed: {error}");
+                std::process::exit(1);
+            }
+            return;
         }
 
         #[cfg(not(unix))]
@@ -120,8 +123,6 @@ fn main() {
             eprintln!("Root input discovery is supported only on Unix build hosts");
             std::process::exit(1);
         }
-
-        return;
     }
 
     if command.as_deref() != Some("inputs") {
