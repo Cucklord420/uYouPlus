@@ -1,8 +1,16 @@
 [package]
 name = "uyouplus-inputs"
+default-run = "uyouplus-inputs"
 version = "0.1.0"
 edition = "2021"
 publish = false
+
+[features]
+test-curl = []
+
+[[bin]]
+name = "uyou-deb"
+path = "src/bin/uyou_deb.rs"
 
 [dependencies]
 caseless = "0.2.2"
@@ -12,5 +20,6 @@ url = "2"
 sha2 = "0.10"
 zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 plist = "1"
+httpdate = "1"
 unicode-normalization = "0.1.26"
 tempfile = "3"

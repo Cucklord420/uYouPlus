@@ -20,11 +20,11 @@ jobs:
           persist-credentials: false
 
       - name: Run Rust input, IPA, and workflow security regressions
-        run: cargo test --manifest-path rust/build-inputs/Cargo.toml --locked
+        run: cargo test --manifest-path rust/build-inputs/Cargo.toml --locked --features test-curl
       - name: Check Rust formatting
         run: cargo fmt --manifest-path rust/build-inputs/Cargo.toml -- --check
       - name: Check Rust Clippy warnings
-        run: cargo clippy --manifest-path rust/build-inputs/Cargo.toml --all-targets --locked -- -D warnings
+        run: cargo clippy --manifest-path rust/build-inputs/Cargo.toml --all-targets --locked --features test-curl -- -D warnings
       - name: Validate build shell syntax
         run: bash -n build.sh
 
@@ -49,7 +49,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run Rust regressions and record macOS filesystem alias behavior
-        run: cargo test --manifest-path rust/build-inputs/Cargo.toml --locked -- --nocapture
+        run: cargo test --manifest-path rust/build-inputs/Cargo.toml --locked --features test-curl -- --nocapture
 
   macos-app-discovery:
     runs-on: macos-15
