@@ -52,6 +52,13 @@ fn build_synthetic_deb(root: &Path, complete: bool) -> PathBuf {
     });
     let control = source.join("DEBIAN");
     fs::create_dir_all(&control).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // dpkg-deb checks the fixture's control directory even under umask 077.
+        // Keep the enclosing temporary directory private.
+        fs::set_permissions(&control, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     fs::write(
         control.join("control"),
         "Package: synthetic-uyou\nVersion: 3.0.3\nArchitecture: iphoneos-arm\nMaintainer: Fixture <fixture@example.invalid>\nDescription: Fictional Debian archive\n",
@@ -985,6 +992,45 @@ fn jailbroken_make_path_needs_no_debian_digest_or_preflight_marker() {
 }
 
 #[test]
+fn default_cargo_run_selects_the_operator_input_validator() {
+    // The manual workflow uses this invocation without a --bin selector.
+    // Exercise Cargo selection itself, with no package or IPA download.
+    let output = Command::new(env!("CARGO"))
+        .current_dir(repo_root())
+        .args([
+            "run",
+            "--locked",
+            "--offline",
+            "--quiet",
+            "--manifest-path",
+            "rust/build-inputs/Cargo.toml",
+            "--",
+            "inputs",
+            "--url",
+            "https://downloads.example.org/synthetic.ipa",
+            "--sha256",
+            &digest(b"synthetic IPA"),
+            "--version",
+            VALID_VERSION,
+            "--bundle",
+            "org.example.synthetic",
+            "--app",
+            "Synthetic",
+        ])
+        .output()
+        .expect("Cargo must run the input validator");
+    assert!(
+        output.status.success(),
+        "operator validation failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        "Operator input validation passed"
+    );
+}
+
+#[test]
 fn workflow_runs_rust_preflight_before_marking_the_make_invocation_validated() {
     let workflow = fs::read_to_string(repo_root().join(".github/workflows/buildapp.yml")).unwrap();
     let preflight = workflow
@@ -996,6 +1042,43 @@ fn workflow_runs_rust_preflight_before_marking_the_make_invocation_validated() {
     assert!(preflight < make, "Make is authorized before Rust preflight");
     assert!(workflow.contains("UYOU_DEB_SHA256: ${{ inputs.uyou_deb_sha256 }}"));
     assert!(workflow.contains("UYOU_VERSION: ${{ inputs.uyou_version }}"));
+}
+
+fn cargo_uses_lockfile(line: &str) -> bool {
+    let Some((_, invocation)) = line.split_once("cargo ") else {
+        return false;
+    };
+    // The workflows use one Cargo invocation per line.
+    if invocation.contains("cargo ") {
+        return false;
+    }
+    let mut args = invocation.split_ascii_whitespace();
+    matches!(args.next(), Some("run" | "test" | "clippy"))
+        && args
+            .take_while(|arg| {
+                !arg.starts_with('#') && !matches!(*arg, "--" | "&&" | "||" | "|" | ";")
+            })
+            .any(|arg| arg == "--locked")
+}
+
+#[test]
+fn locked_must_be_a_cargo_option_before_program_arguments() {
+    assert!(cargo_uses_lockfile("cargo run --locked --quiet -- inputs"));
+    assert!(cargo_uses_lockfile(
+        "exec cargo run --bin uyouplus-inputs --locked -- local-build"
+    ));
+    assert!(cargo_uses_lockfile(
+        "run: cargo clippy --all-targets --locked -- -D warnings"
+    ));
+    for invalid in [
+        "cargo run --bin ipa -- download --locked",
+        "cargo test --locked-other",
+        "cargo clippy --all-targets # --locked",
+        "cargo test && cargo run --locked",
+        "cargo test --locked && cargo run",
+    ] {
+        assert!(!cargo_uses_lockfile(invalid), "{invalid}");
+    }
 }
 
 #[test]
@@ -1016,17 +1099,18 @@ fn rust_build_commands_use_the_committed_cargo_lockfile() {
         ".github/workflows/verify-debian-ar.yml",
     ] {
         let source = fs::read_to_string(repo_root().join(path)).unwrap();
+        let mut checked = 0;
         for line in source
             .lines()
             .filter(|line| line.contains("cargo ") && line.contains("rust/build-inputs/Cargo.toml"))
             .filter(|line| !line.contains("cargo fmt"))
         {
+            checked += 1;
             assert!(
-                line.contains("cargo run --locked")
-                    || line.contains("cargo test --locked")
-                    || line.contains("cargo clippy --locked"),
+                cargo_uses_lockfile(line),
                 "Cargo command does not enforce Cargo.lock in {path}: {line}"
             );
         }
+        assert!(checked > 0, "no Cargo command checked in {path}");
     }
 }

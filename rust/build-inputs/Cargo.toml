@@ -1,5 +1,6 @@
 [package]
 name = "uyouplus-inputs"
+default-run = "uyouplus-inputs"
 version = "0.1.0"
 edition = "2021"
 publish = false
